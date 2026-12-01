@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # clang++ has not been exercised yet: remove continue-on-error once green.
+    continue-on-error: ${{ matrix.cxx == 'clang++' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        cxx: [g++, clang++]
+        std: [c++98, c++11, c++14, c++17, c++20]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests (multi-header + single header)
+        run: make test test-single CXX=${{ matrix.cxx }} STD=${{ matrix.std }}
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        std: [c++98, c++17]
+    steps:
+      - uses: actions/checkout@v4
+      - run: make sanitize STD=${{ matrix.std }}
+
+  single-header:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: single_include/hotsmap.hpp must match the sources
+        run: make check-single
+      - name: Examples
+        run: make examples
