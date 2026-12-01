@@ -1,0 +1,21 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag must match HOTSMAP_VERSION_STRING
+        run: |
+          v=$(sed -n 's/.*HOTSMAP_VERSION_STRING "\(.*\)"/\1/p' include/hotsmap/config.hpp)
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != v$v"; exit 1; }
+      - run: make check-single
+      - run: make test test-single
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: single_include/hotsmap.hpp
+          generate_release_notes: true
